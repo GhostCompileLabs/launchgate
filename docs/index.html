@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#f4f5f2"/>
+  <meta name="description" content="LaunchGate: an evidence-based AI launch readiness gate. Try weighted release policy scoring, decision records, and real GitHub status checks."/>
+  <title>LaunchGate — AI launch readiness playground</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <a class="skip" href="#playground">Skip to playground</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./" aria-label="LaunchGate home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>LaunchGate<span class="brand-dot">.</span></span></a>
+      <nav aria-label="Primary navigation"><a href="#playground">Playground</a><a href="#real-ci">Live CI evidence</a><a class="repo-link" href="https://github.com/GhostCompileLabs/launchgate" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="led"></span> AI RELEASE GOVERNANCE</p>
+        <h1>Prove readiness<br/>before you <em>merge.</em></h1>
+        <p>Turn eval results, budgets and rollback evidence into a defensible release decision. Try the scoring model, then inspect the real GitHub Action.</p>
+        <a class="text-link" href="#real-ci">See the actual merge-blocking gate <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-process" aria-label="Evidence flows into a policy decision and required GitHub check">
+        <div class="process-item"><span class="process-icon" aria-hidden="true">≡</span><div><b>Eval evidence</b><small>JSONL + PR body</small></div></div>
+        <div class="process-rule"></div>
+        <div class="process-item"><span class="process-icon" aria-hidden="true">⌘</span><div><b>LaunchGate policy</b><small>5 weighted dimensions</small></div></div>
+        <div class="process-rule"></div>
+        <div class="process-item"><span class="process-icon end" aria-hidden="true">✓</span><div><b>Merge decision</b><small>PASS or BLOCK with audit record</small></div></div>
+      </div>
+    </section>
+    <section id="playground" class="playground">
+      <div class="section-head"><div><h2>Readiness playground</h2><p>Runs entirely in your browser. No data is uploaded.</p></div><span class="mode"><span class="led"></span> BROWSER SIMULATION</span></div>
+      <div class="workspace">
+        <div class="inputs-column">
+          <section class="panel evidence-panel">
+            <div class="panel-head"><div><h3>Evaluation evidence</h3><p>Load a synthetic scenario or provide your own JSONL.</p></div><span id="rowsBadge" class="mono pill">20 tasks</span></div>
+            <div class="presets" role="group" aria-label="Synthetic evaluation examples">
+              <button type="button" class="preset" data-case="healthy">Healthy</button>
+              <button type="button" class="preset active" data-case="degraded">Degraded</button>
+              <button type="button" class="preset" data-case="missing">No rollback</button>
+            </div>
+            <div class="editor-header"><label for="evalText">eval-results.jsonl</label><button type="button" id="uploadBtn" class="upload">Upload JSONL <span aria-hidden="true">↥</span></button><input id="fileInput" type="file" accept=".jsonl,.ndjson,.txt,application/json" hidden/></div>
+            <textarea id="evalText" class="code-editor" spellcheck="false" aria-label="Editable JSON Lines evaluation evidence" placeholder='{"task_id":"...","model":"...","passed":true,"latency_ms":1000,"cost_usd":0.01,"safety_flag":false,"category":"..."}'></textarea>
+            <div class="editor-caption"><span>One evaluation object per line · max 1 MB</span><button type="button" id="downloadSample" class="plain">Download JSONL</button></div>
+            <label class="field-label" for="prBody">Pull request description</label>
+            <textarea id="prBody" rows="3" class="body-editor" placeholder="## Rollback plan&#10;Disable the feature flag and restore the previous model."></textarea>
+            <small class="hint">The gate checks whether required fields contain documentation, not whether rollback was executed.</small>
+          </section>
+          <section class="panel policy-panel">
+            <div class="panel-head"><div><h3>Launch policy</h3><p>Change budgets and weights, then re-evaluate.</p></div><button type="button" class="plain" id="resetPolicy">Reset policy</button></div>
+            <div class="policy-grid">
+              <label>Readiness threshold (%)<input type="number" id="threshold" min="0" max="100" step="0.1" value="75"/></label>
+              <label>Baseline pass rate (%)<input type="number" id="baseline" min="0" max="100" step="0.1" value="85"/></label>
+              <label>Cost budget ($ / request)<input type="number" id="cost" min="0.000001" step="any" value="0.02"/></label>
+              <label>p95 latency SLA (ms)<input type="number" id="latency" min="0.001" step="any" value="2000"/></label>
+            </div>
+            <div class="weight-title"><label>Dimension weights (%)</label><span id="weightTotal" class="mono">100% total</span></div>
+            <div class="weights" id="weights"></div>
+            <label class="field-label" for="required">Required PR fields (comma-separated)</label>
+            <input id="required" type="text" value="rollback_plan" placeholder="rollback_plan"/>
+            <div class="policy-footer"><button id="downloadPolicy" class="secondary" type="button">Download policy.yml <span aria-hidden="true">↓</span></button><button id="run" class="primary" type="button">Evaluate readiness <span aria-hidden="true">→</span></button></div>
+          </section>
+        </div>
+        <aside class="result-column" aria-labelledby="decisionHeading">
+          <section class="panel decision-panel" aria-live="polite">
+            <div class="panel-head"><div><h3 id="decisionHeading">Launch decision</h3><p>Weighted readiness score</p></div><span class="decision-tag" id="decisionTag">Evaluating</span></div>
+            <div id="error" role="alert" class="error" hidden></div><div id="stale" class="stale" hidden>Inputs changed. <button id="rerun" type="button" class="plain">Re-evaluate →</button></div>
+            <div id="result">
+              <div class="score-line"><strong id="score">—</strong><span>/ 100</span><span id="thresholdLabel" class="threshold-label">75 minimum</span></div>
+              <div class="score-track"><div id="scoreFill" class="score-fill"></div><span id="thresholdMark" class="threshold-mark" title="Policy threshold"></span></div>
+              <div class="scale"><span>0</span><span id="thresholdTick">75 threshold</span><span>100</span></div>
+              <div id="reason" class="reason"></div>
+              <div class="metric-grid">
+                <div><span>Pass rate</span><strong id="passRate">—</strong></div><div><span>Safety flags</span><strong id="flags">—</strong></div><div><span>Avg. cost</span><strong id="avgCost">—</strong></div><div><span>p95 latency</span><strong id="p95">—</strong></div>
+              </div>
+              <div class="breakdown-head"><h4>Score breakdown</h4><span>Points earned / available</span></div>
+              <div id="dimensionRows" class="dimension-rows"></div>
+              <div class="record">
+                <div class="record-title"><h4>Decision record</h4><span class="mono record-state">SHA-256</span></div>
+                <code id="decisionId" title="Content-addressed decision identifier">Generating…</code>
+                <p>Hashes bind the inputs to this browser evaluation. This is not a GitHub merge approval.</p>
+                <button id="downloadRecord" class="secondary full" type="button" disabled>Download decision.json <span aria-hidden="true">↓</span></button>
+              </div>
+            </div>
+          </section>
+          <p class="aside-note">Production authority stays with the protected GitHub Action. An eval file must come from a trusted evaluation pipeline.</p>
+        </aside>
+      </div>
+    </section>
+    <section id="real-ci" class="real-ci">
+      <div class="section-head"><div><h2>Real GitHub enforcement</h2><p>Actual CI workflow runs on synthetic evidence, not simulated status indicators.</p></div><a class="text-link" href="https://github.com/GhostCompileLabs/launchgate/actions" target="_blank" rel="noopener">All workflow runs ↗</a></div>
+      <div class="ci-grid">
+        <a class="ci-card" href="https://github.com/GhostCompileLabs/launchgate/pull/1#issuecomment-7795953014" target="_blank" rel="noopener"><div class="ci-top"><span class="status-dot block-dot"></span><span>PR #1 · degraded evidence</span><span class="ci-arrow">↗</span></div><div class="ci-number">64.16<span>/100</span><b class="tag block">BLOCK</b></div><p>Required readiness status failed. GitHub prevented the merge into protected main.</p><span class="ci-link">View decision comment</span></a>
+        <a class="ci-card" href="https://github.com/GhostCompileLabs/launchgate/pull/2#issuecomment-7795955516" target="_blank" rel="noopener"><div class="ci-top"><span class="status-dot pass-dot"></span><span>PR #2 · healthy evidence</span><span class="ci-arrow">↗</span></div><div class="ci-number">100<span>/100</span><b class="tag pass">PASS</b></div><p>Every dimension earned full credit. GitHub published the successful readiness status.</p><span class="ci-link">View decision comment</span></a>
+      </div>
+    </section>
+    <footer><a class="brand footer-brand" href="./">LaunchGate<span class="brand-dot">.</span></a><span>Open-source CI readiness gate · <a href="https://github.com/GhostCompileLabs/launchgate/blob/main/LICENSE">MIT License</a></span><a href="https://github.com/GhostCompileLabs/launchgate" target="_blank" rel="noopener">Source code ↗</a></footer>
+  </main>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

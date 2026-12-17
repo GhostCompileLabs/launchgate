@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DEFAULTS, READY_BODY, MISSING_BODY, evaluate, parseResults, prFields, policyYaml, decisionRecord} from '../docs/engine.mjs';
+const healthy=readFileSync(new URL('../docs/healthy.jsonl',import.meta.url),'utf8');
+const degraded=readFileSync(new URL('../docs/degraded.jsonl',import.meta.url),'utf8');
+test('healthy fixture matches Python CI PASS',()=>{let d=evaluate(healthy,DEFAULTS,READY_BODY);assert.equal(d.decision,'PASS');assert.equal(d.score,'100');assert.equal(d.dimensions.p95_latency.observed,'1340');});
+test('degraded fixture matches Python CI BLOCK',()=>{let d=evaluate(degraded,DEFAULTS,READY_BODY);assert.equal(d.decision,'BLOCK');assert.equal(Number(d.score).toFixed(2),'64.16');assert.equal(d.dimensions.p95_latency.observed,'4920');assert.equal(d.evidence.safety_flags,5);});
+test('missing rollback blocks 85-point candidate',()=>{let d=evaluate(healthy,DEFAULTS,MISSING_BODY);assert.equal(d.decision,'BLOCK');assert.equal(d.score,'85');assert.match(d.reasons[0],/Missing required/);});
+test('score equal to threshold passes when rollback not required',()=>{assert.equal(evaluate(healthy,{...DEFAULTS,required:'',threshold:'85'},MISSING_BODY).decision,'PASS');});
+test('weights must total exactly 100%',()=>{assert.throws(()=>evaluate(healthy,{...DEFAULTS,weights:['30','20','15','15','15']},READY_BODY),/total exactly 100/);});
+test('out of range policy rejected',()=>{assert.throws(()=>evaluate(healthy,{...DEFAULTS,threshold:'101'},READY_BODY),/outside/);});
+test('malformed rows fail closed',()=>{assert.throws(()=>parseResults('not JSON'),/invalid JSON/);assert.throws(()=>parseResults('{}'),/missing or unknown/);assert.throws(()=>parseResults(healthy.replace('"passed":true','"passed":"true"')),/must be a boolean/);});
+test('duplicate keys rejected',()=>{let line=healthy.trim().split('\n')[0];assert.throws(()=>parseResults(line.replace(/^\{/,'{"task_id":"duplicate",')),/duplicate JSON key/);});
+test('nearest rank p95 and cost precision',()=>{let d=evaluate(healthy,DEFAULTS,READY_BODY);assert.equal(d.dimensions.p95_latency.observed,'1340');assert.equal(d.dimensions.cost_per_request.observed,'0.012');});
+test('template placeholder and comments are not evidence',()=>{assert.equal(prFields('## Rollback plan\n<!-- restore this -->\nTBD',['rollback_plan']).rollback_plan,false);assert.equal(prFields('rollback_plan: Revert flag',['rollback_plan']).rollback_plan,true);});
+test('policy YAML contains the editable schema',()=>{assert.match(policyYaml(DEFAULTS),/threshold: 75/);assert.match(policyYaml(DEFAULTS),/quality_delta: 0.3/);assert.match(policyYaml(DEFAULTS),/required_pr_fields: \[rollback_plan\]/);});
+test('decision record is deterministic and binds inputs',async()=>{let d=evaluate(degraded,DEFAULTS,READY_BODY),p=policyYaml(DEFAULTS);let r=await decisionRecord(d,degraded,p,READY_BODY);assert.match(r.decision_id,/^[0-9a-f]{64}$/);assert.equal((await decisionRecord(d,degraded,p,READY_BODY)).decision_id,r.decision_id);assert.notEqual((await decisionRecord(d,degraded,p,READY_BODY+'\n')).decision_id,r.decision_id);});
