@@ -1,0 +1,27 @@
+name: LaunchGate
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+concurrency:
+  group: launchgate-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Only trusted base SHA. Never check out/execute code from the PR head.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: ./
+        with:
+          eval-results: eval-results.jsonl
+          policy: policy.yml
+          github-token: ${{ github.token }}

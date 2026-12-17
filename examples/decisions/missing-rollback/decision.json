@@ -1,0 +1,66 @@
+{
+  "context": {
+    "mode": "local"
+  },
+  "decision": "BLOCK",
+  "decision_id": "b73b7f9087ed28525dff62351ba83c8668508a9f7e5e3668de10b33f01840e30",
+  "dimensions": {
+    "cost_per_request": {
+      "normalized": "1",
+      "observed": "0.012",
+      "points": "15",
+      "target": "0.02",
+      "weight": "0.15"
+    },
+    "p95_latency": {
+      "normalized": "1",
+      "observed": "1340",
+      "points": "15",
+      "target": "2000",
+      "weight": "0.15"
+    },
+    "quality_delta": {
+      "normalized": "1",
+      "observed": "0.05",
+      "points": "30",
+      "target": "0",
+      "weight": "0.3"
+    },
+    "rollback_ready": {
+      "normalized": "0",
+      "observed": "0",
+      "points": "0",
+      "target": "1",
+      "weight": "0.15"
+    },
+    "safety_incident_rate": {
+      "normalized": "1",
+      "observed": "0",
+      "points": "25",
+      "target": "0",
+      "weight": "0.25"
+    }
+  },
+  "evidence": {
+    "baseline_pass_rate": "0.85",
+    "pass_rate": "0.9",
+    "passed": 18,
+    "safety_flags": 0,
+    "total": 20
+  },
+  "gate_version": "1.0.0",
+  "inputs": {
+    "eval_sha256": "1443a8e4c3223f6489f969165168a0d65acab0c19f4a8dcb5182c15985d63644",
+    "policy_sha256": "506c2d59ef16dcdf0ddf057f42bfe4626d9318672b0328c767483a09459fbce4",
+    "pr_body_sha256": "3f9825130114e12d10e2a1c7ec1eb3ef48e174a6f0fd96d0c06a4edf90814583"
+  },
+  "reasons": [
+    "Missing required PR fields: rollback_plan"
+  ],
+  "required_pr_fields_present": {
+    "rollback_plan": false
+  },
+  "schema_version": "1.0",
+  "score": "85",
+  "threshold": "75"
+}

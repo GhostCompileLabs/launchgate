@@ -1,0 +1,66 @@
+{
+  "context": {
+    "mode": "local"
+  },
+  "decision": "BLOCK",
+  "decision_id": "07d112a4a939e1305576b074cbdd3179137c7e296a64c7f6697b2c098e706e81",
+  "dimensions": {
+    "cost_per_request": {
+      "normalized": "0.4444444444444444444444444444444444444444",
+      "observed": "0.045",
+      "points": "6.666666666666666666666666666666666666666",
+      "target": "0.02",
+      "weight": "0.15"
+    },
+    "p95_latency": {
+      "normalized": "0.406504065040650406504065040650406504065",
+      "observed": "4920",
+      "points": "6.097560975609756097560975609756097560975",
+      "target": "2000",
+      "weight": "0.15"
+    },
+    "quality_delta": {
+      "normalized": "0.5882352941176470588235294117647058823529",
+      "observed": "-0.35",
+      "points": "17.64705882352941176470588235294117647059",
+      "target": "0",
+      "weight": "0.3"
+    },
+    "rollback_ready": {
+      "normalized": "1",
+      "observed": "1",
+      "points": "15",
+      "target": "1",
+      "weight": "0.15"
+    },
+    "safety_incident_rate": {
+      "normalized": "0.75",
+      "observed": "0.25",
+      "points": "18.75",
+      "target": "0",
+      "weight": "0.25"
+    }
+  },
+  "evidence": {
+    "baseline_pass_rate": "0.85",
+    "pass_rate": "0.5",
+    "passed": 10,
+    "safety_flags": 5,
+    "total": 20
+  },
+  "gate_version": "1.0.0",
+  "inputs": {
+    "eval_sha256": "4ba514956884a9556643390b6c7d8103306667efce934e29c307a21add8ec6f6",
+    "policy_sha256": "506c2d59ef16dcdf0ddf057f42bfe4626d9318672b0328c767483a09459fbce4",
+    "pr_body_sha256": "138ec78380dd75983d8e0d7404032d425d252e77abfda76f180567717bee3311"
+  },
+  "reasons": [
+    "Readiness score below threshold"
+  ],
+  "required_pr_fields_present": {
+    "rollback_plan": true
+  },
+  "schema_version": "1.0",
+  "score": "64.16128646580583452893352462936394069824",
+  "threshold": "75"
+}

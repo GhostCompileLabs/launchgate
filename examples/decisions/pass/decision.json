@@ -1,0 +1,64 @@
+{
+  "context": {
+    "mode": "local"
+  },
+  "decision": "PASS",
+  "decision_id": "4586f51e332d4e5b0bc79497b96ba2fa6f476993981015da3386020e75d6c403",
+  "dimensions": {
+    "cost_per_request": {
+      "normalized": "1",
+      "observed": "0.012",
+      "points": "15",
+      "target": "0.02",
+      "weight": "0.15"
+    },
+    "p95_latency": {
+      "normalized": "1",
+      "observed": "1340",
+      "points": "15",
+      "target": "2000",
+      "weight": "0.15"
+    },
+    "quality_delta": {
+      "normalized": "1",
+      "observed": "0.05",
+      "points": "30",
+      "target": "0",
+      "weight": "0.3"
+    },
+    "rollback_ready": {
+      "normalized": "1",
+      "observed": "1",
+      "points": "15",
+      "target": "1",
+      "weight": "0.15"
+    },
+    "safety_incident_rate": {
+      "normalized": "1",
+      "observed": "0",
+      "points": "25",
+      "target": "0",
+      "weight": "0.25"
+    }
+  },
+  "evidence": {
+    "baseline_pass_rate": "0.85",
+    "pass_rate": "0.9",
+    "passed": 18,
+    "safety_flags": 0,
+    "total": 20
+  },
+  "gate_version": "1.0.0",
+  "inputs": {
+    "eval_sha256": "1443a8e4c3223f6489f969165168a0d65acab0c19f4a8dcb5182c15985d63644",
+    "policy_sha256": "506c2d59ef16dcdf0ddf057f42bfe4626d9318672b0328c767483a09459fbce4",
+    "pr_body_sha256": "138ec78380dd75983d8e0d7404032d425d252e77abfda76f180567717bee3311"
+  },
+  "reasons": [],
+  "required_pr_fields_present": {
+    "rollback_plan": true
+  },
+  "schema_version": "1.0",
+  "score": "100",
+  "threshold": "75"
+}

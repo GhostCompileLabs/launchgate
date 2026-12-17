@@ -1,0 +1,70 @@
+name: LaunchGate
+description: Score AI launch evidence and publish a merge-blocking readiness status.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  eval-results:
+    description: JSONL results path at the exact PR head commit
+    required: true
+  policy:
+    description: YAML policy path in the trusted base checkout
+    required: true
+  github-token:
+    description: GitHub token with contents read, pull-requests write and statuses write
+    required: false
+    default: ${{ github.token }}
+outputs:
+  decision-directory:
+    description: Local directory containing the decision JSON and Markdown
+    value: ${{ steps.prepare.outputs.record_dir }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare evidence directory and pending status
+      id: prepare
+      shell: bash
+      env:
+        LG_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        dir="$(mktemp -d "${RUNNER_TEMP}/launchgate-XXXXXX")"
+        printf 'record_dir=%s\n' "$dir" >> "$GITHUB_OUTPUT"
+        cd "$GITHUB_ACTION_PATH"
+        python3 -m launchgate github-pending
+    - name: Evaluate launch evidence
+      id: evaluate
+      shell: bash
+      env:
+        LG_TOKEN: ${{ inputs.github-token }}
+        LG_RESULTS: ${{ inputs.eval-results }}
+        LG_POLICY: ${{ inputs.policy }}
+        LG_DIR: ${{ steps.prepare.outputs.record_dir }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        venv="$(mktemp -d "${RUNNER_TEMP}/launchgate-venv-XXXXXX")"
+        python3 -m venv "$venv"
+        "$venv/bin/python" -m pip install --disable-pip-version-check --no-input --only-binary=:all: -r requirements.txt
+        "$venv/bin/python" -m launchgate github-evaluate --output "$LG_DIR"
+    - name: Preserve decision artifact
+      id: artifact
+      if: steps.evaluate.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: launchgate-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ steps.prepare.outputs.record_dir }}/decision.*
+        if-no-files-found: error
+        retention-days: 90
+    - name: Publish PR comment and enforce decision
+      if: always() && steps.prepare.outputs.record_dir != ''
+      shell: bash
+      env:
+        LG_TOKEN: ${{ inputs.github-token }}
+        LG_DIR: ${{ steps.prepare.outputs.record_dir }}
+        LG_ARTIFACT: ${{ steps.artifact.outcome }}
+        LG_EVALUATE: ${{ steps.evaluate.outcome }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        python3 -m launchgate github-publish --output "$LG_DIR" --artifact-outcome "$LG_ARTIFACT" --evaluate-outcome "$LG_EVALUATE"

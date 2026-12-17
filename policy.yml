@@ -1,0 +1,13 @@
+threshold: 75
+weights:
+  quality_delta: 0.30
+  safety_incident_rate: 0.25
+  cost_per_request: 0.15
+  p95_latency: 0.15
+  rollback_ready: 0.15
+budgets:
+  cost_per_request_usd: 0.02
+  p95_latency_ms: 2000
+baseline:
+  pass_rate: 0.85
+required_pr_fields: [rollback_plan]
