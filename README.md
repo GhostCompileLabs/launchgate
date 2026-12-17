@@ -7,7 +7,7 @@ evidence into a policy-driven launch decision. It posts an append-only
 decision comment and sets the required `launchgate/readiness` commit status
 on the exact PR head. A failed required status prevents a protected branch merge.
 
-No dashboard. No hosted service. No LLM calls. No API keys besides GitHub's
+No dashboard. No hosted backend. No LLM calls. No API keys besides GitHub's
 automatically provided workflow token.
 
 ## How it works
@@ -33,6 +33,12 @@ through GitHub's API. It does **not** check out or execute contributor code.
 It sets a pending status before evaluation and publishes success only after
 the decision artifact and comment have been written. Invalid inputs are
 blocked, not silently ignored.
+
+## Interactive demo
+
+**[Live browser playground](https://ghostcompilelabs.github.io/launchgate/)** — try the three synthetic scenarios, upload evaluation evidence, edit policy budgets and weights, and download a content-addressed simulation record. No data is sent to a server. The playground does not authorize GitHub merges; the CI gate remains authoritative.
+
+See actual GitHub enforcement in [blocked PR #1](https://github.com/GhostCompileLabs/launchgate/pull/1) and [passing PR #2](https://github.com/GhostCompileLabs/launchgate/pull/2).
 
 ## Demonstration
 
